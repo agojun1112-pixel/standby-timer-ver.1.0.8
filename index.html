@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0">
+<title>Clock & Timer</title>
+
+<style>
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+}
+
+body {
+  background-image: url("background.jpg"); /* ← 好きな画像 */
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  overflow: hidden;
+  font-family: sans-serif;
+}
+
+/* ハンバーガー */
+#menuBtn {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  font-size: 28px;
+  color: white;
+  cursor: pointer;
+  z-index: 10;
+}
+
+/* メニュー */
+#menu {
+  position: absolute;
+  top: 60px;
+  left: 15px;
+  background: rgba(0,0,0,0.6);
+  color: white;
+  padding: 10px;
+  border-radius: 10px;
+  display: none;
+  z-index: 10;
+}
+
+#menu button {
+  display: block;
+  margin: 6px 0;
+  width: 100%;
+}
+
+/* 表示エリア */
+#container {
+  position: absolute;
+  top: 50%;
+  left: 55%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  color: white;
+}
+
+/* 時計（透明） */
+#clock {
+  font-size: 42px;
+  margin-bottom: 10px;
+}
+
+/* タイマー（長方形・少し小さめ・透明） */
+#timer {
+  font-size: 36px;
+  padding: 6px 18px;
+  border: 2px solid white;
+  border-radius: 6px;
+  margin-bottom: 10px;
+}
+
+/* 操作ボタン */
+.controls button {
+  margin: 5px;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="menuBtn">☰</div>
+
+<div id="menu">
+  <button onclick="changeImage()">背景画像変更</button>
+  <button onclick="setTimer()">タイマー設定</button>
+</div>
+
+<div id="container">
+  <div id="clock">00:00:00</div>
+  <div id="timer">00:00</div>
+
+  <div class="controls">
+    <button onclick="startTimer()">開始</button>
+    <button onclick="resetTimer()">リセット</button>
+  </div>
+</div>
+
+<script>
+/* ===== 時計 ===== */
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  const s = String(now.getSeconds()).padStart(2,'0');
+  document.getElementById("clock").textContent = `${h}:${m}:${s}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* ===== メニュー ===== */
+const menuBtn = document.getElementById("menuBtn");
+const menu = document.getElementById("menu");
+
+menuBtn.onclick = () => {
+  menu.style.display = menu.style.display === "block" ? "none" : "block";
+};
+
+/* ===== 背景保存 ===== */
+const savedBg = localStorage.getItem("bg");
+if (savedBg) {
+  document.body.style.backgroundImage = `url(${savedBg})`;
+}
+
+function changeImage() {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = "image/*";
+  input.onchange = e => {
+    const file = e.target.files[0];
+    const reader = new FileReader();
+    reader.onload = () => {
+      document.body.style.backgroundImage = `url(${reader.result})`;
+      localStorage.setItem("bg", reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+  input.click();
+}
+
+/* ===== タイマー ===== */
+let totalSeconds = Number(localStorage.getItem("timer")) || 0;
+let currentSeconds = totalSeconds;
+let timerId = null;
+
+function renderTimer() {
+  const m = String(Math.floor(currentSeconds / 60)).padStart(2,'0');
+  const s = String(currentSeconds % 60).padStart(2,'0');
+  document.getElementById("timer").textContent = `${m}:${s}`;
+}
+renderTimer();
+
+function setTimer() {
+  const min = prompt("何分追加する？");
+  if (!min) return;
+  totalSeconds += Number(min) * 60;
+  currentSeconds = totalSeconds;
+  localStorage.setItem("timer", totalSeconds);
+  renderTimer();
+}
+
+function startTimer() {
+  if (timerId || currentSeconds <= 0) return;
+  timerId = setInterval(() => {
+    currentSeconds--;
+    renderTimer();
+    if (currentSeconds <= 0) {
+      clearInterval(timerId);
+      timerId = null;
+    }
+  }, 1000);
+}
+
+function resetTimer() {
+  clearInterval(timerId);
+  timerId = null;
+  totalSeconds = 0;
+  currentSeconds = 0;
+  localStorage.removeItem("timer");
+  renderTimer();
+}
+</script>
+
+</body>
+</html>
